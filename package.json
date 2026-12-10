@@ -7,9 +7,11 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
     "@hono/node-server": "^2.1.4",
     "@neon/config": "^1.14.18",
     "@neon/env": "^2.1.21",
+    "ai": "^7.1.4",
     "hono": "^5.0.0"
   },
   "devDependencies": {

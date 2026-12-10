@@ -5,10 +5,11 @@ export interface TelegramChat {
   id: number
 }
 
-/** A Telegram message; the content fields vary by message type, so only ids are typed. */
+/** A Telegram message; only the ids and the text (absent for non-text messages) are typed. */
 export interface TelegramMessage {
   message_id: number
   chat: TelegramChat
+  text?: string
 }
 
 /** An incoming webhook update. */
