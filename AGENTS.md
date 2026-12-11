@@ -10,6 +10,13 @@ The commands below are written for npm. If the project has a `pnpm-lock.yaml`, `
 - `npm run dev` starts the server with tsx in watch mode. It is for humans; do not start it to check your work.
 - `npm run build` compiles with tsc to `dist/`; `npm start` runs it.
 
+## Database
+
+Drizzle ORM on Neon Postgres. The schema lives in `src/shared/db/schema/`.
+
+- Do not use migrations: no `drizzle-kit generate` / `drizzle-kit migrate`, and do not commit a `drizzle/` migrations folder.
+- Apply schema changes with `npm run db:push` (`drizzle-kit push`), which syncs the database directly from the schema files.
+
 ## Hono CLI
 
 Run `npx hono --help` first, and use the CLI instead of a dev server.
