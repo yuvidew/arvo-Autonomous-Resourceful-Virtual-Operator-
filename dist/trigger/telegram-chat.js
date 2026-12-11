@@ -3,6 +3,8 @@
 import { anthropic } from '@ai-sdk/anthropic';
 import { webhooks } from '@trigger.dev/sdk';
 import { chat, defaultStorage } from '@trigger.dev/sdk/ai';
+import { stepCountIs } from 'ai';
+import { liveDataTools, MAX_AGENT_STEPS } from '../modules/firecrawl/index.js';
 import { AI_MODEL_ID, AI_SYSTEM_PROMPT, SEND_MESSAGE_METHOD, TELEGRAM_AGENT_ID, TELEGRAM_CHANNEL_ID, TELEGRAM_ENDPOINT_ID, TELEGRAM_SECRET_HEADER } from '../modules/telegram/telegram.constants.js';
 import { callTelegram } from '../modules/telegram/utils/telegram-api.js';
 /**
@@ -49,12 +51,17 @@ export const telegramAgent = chat.agent({
     id: TELEGRAM_AGENT_ID,
     channels: [telegramChannel],
     storage: defaultStorage,
-    run: async ({ messages, signal, streamText }) => 
+    // Declared here too so each tool's schema survives history re-conversion on later turns
+    tools: liveDataTools,
+    run: async ({ messages, tools, signal, streamText }) => 
     // streamText comes from the run argument so transcript/system-prompt options are applied
     streamText({
         model: anthropic(AI_MODEL_ID),
         system: AI_SYSTEM_PROMPT,
         messages,
+        tools,
+        // Cap tool loops so one question cannot burn unbounded credits
+        stopWhen: stepCountIs(MAX_AGENT_STEPS),
         abortSignal: signal
     })
 });
