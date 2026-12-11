@@ -7,4 +7,8 @@ export default defineConfig({
   dirs: ["./src/trigger"],
   // Maximum run duration in seconds
   maxDuration: 3600,
+  build: {
+    // firecrawl-aisdk's WASM bash sandbox: optional native deps break bundling
+    external: ["just-bash"],
+  },
 });
