@@ -1,0 +1,60 @@
+// Trigger.dev inbound webhook + chat agent that answers Telegram messages.
+// Conversation memory is the agent's transcript, kept by Trigger.dev (no database).
+import { anthropic } from '@ai-sdk/anthropic';
+import { webhooks } from '@trigger.dev/sdk';
+import { chat, defaultStorage } from '@trigger.dev/sdk/ai';
+import { AI_MODEL_ID, AI_SYSTEM_PROMPT, SEND_MESSAGE_METHOD, TELEGRAM_AGENT_ID, TELEGRAM_CHANNEL_ID, TELEGRAM_ENDPOINT_ID, TELEGRAM_SECRET_HEADER } from '../modules/telegram/telegram.constants.js';
+import { callTelegram } from '../modules/telegram/utils/telegram-api.js';
+/**
+ * Hosted webhook endpoint Telegram posts updates to. Trigger.dev verifies the
+ * secret_token header (set via setWebhook), dedupes retries on update_id, and
+ * stores each delivery before answering Telegram with a 200.
+ */
+export const telegramEndpoint = webhooks.endpoint.define({
+    id: TELEGRAM_ENDPOINT_ID,
+    source: webhooks.custom({
+        scheme: 'shared-secret',
+        placement: 'header',
+        fieldName: TELEGRAM_SECRET_HEADER,
+        idempotencyField: { from: 'body', name: 'update_id' }
+    })
+});
+/**
+ * Channel connector: turns a Telegram message into a chat turn and posts the reply back.
+ * The session key is the Telegram chat id, so every message in a chat reaches the
+ * same durable session and therefore the same conversation transcript.
+ */
+export const telegramChannel = chat.channels.custom({
+    id: TELEGRAM_CHANNEL_ID,
+    endpoint: telegramEndpoint,
+    key: '{event.message.chat.id}',
+    // An empty string means "no turn": non-text updates (stickers, edits, reactions) are ignored
+    inbound: (event) => event.message?.text ?? '',
+    // Nothing to post for tool-only turns
+    outbound: (reply) => (reply.text ? { text: reply.text } : null),
+    send: async (message, ctx) => {
+        const chatId = ctx.event?.message?.chat.id;
+        if (chatId === undefined)
+            return {};
+        await callTelegram(SEND_MESSAGE_METHOD, { chat_id: chatId, text: message.text });
+        return {};
+    }
+});
+/**
+ * Chat agent that replies to Telegram messages.
+ * `defaultStorage` saves the UIMessage transcript to Trigger.dev's object storage after
+ * each turn and reloads it when a new run boots, so memory survives restarts and deploys.
+ */
+export const telegramAgent = chat.agent({
+    id: TELEGRAM_AGENT_ID,
+    channels: [telegramChannel],
+    storage: defaultStorage,
+    run: async ({ messages, signal, streamText }) => 
+    // streamText comes from the run argument so transcript/system-prompt options are applied
+    streamText({
+        model: anthropic(AI_MODEL_ID),
+        system: AI_SYSTEM_PROMPT,
+        messages,
+        abortSignal: signal
+    })
+});
