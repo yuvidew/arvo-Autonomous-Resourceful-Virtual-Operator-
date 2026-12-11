@@ -4,7 +4,7 @@
 import { anthropic } from '@ai-sdk/anthropic'
 import { webhooks } from '@trigger.dev/sdk'
 import { chat, defaultStorage } from '@trigger.dev/sdk/ai'
-import { stepCountIs } from 'ai'
+import { pruneMessages, stepCountIs } from 'ai'
 import { liveDataTools, MAX_AGENT_STEPS } from '../modules/firecrawl/index.js'
 import {
   AI_MODEL_ID,
@@ -65,6 +65,10 @@ export const telegramAgent = chat.agent({
   storage: defaultStorage,
   // Declared here too so each tool's schema survives history re-conversion on later turns
   tools: liveDataTools,
+  // Anthropic binds each stored thinking block to the system prompt + tools it was made with.
+  // Old transcripts survive deploys, so any prompt/tool edit would make them fail with
+  // "Invalid signature in thinking block". Drop past reasoning from history before each call.
+  prepareMessages: ({ messages }) => pruneMessages({ messages, reasoning: 'all' }),
   run: async ({ messages, tools, signal, streamText }) =>
     // streamText comes from the run argument so transcript/system-prompt options are applied
     streamText({
