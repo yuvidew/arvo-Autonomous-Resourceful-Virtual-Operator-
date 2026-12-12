@@ -11,8 +11,6 @@ export const DISCOVERED_TOOL_LIMIT = 4;
 export const MAX_RESULT_CHARS = 20_000;
 /** Maximum characters of page markdown handed to the model. */
 export const MAX_PAGE_CHARS = 12_000;
-/** Marker appended when a result was cut to fit the size limits. */
-export const TRUNCATION_NOTICE = '\n...[truncated]';
 /** Maximum model steps (tool calls + final answer) per user message. */
 export const MAX_AGENT_STEPS = 10;
 /**

@@ -1,6 +1,6 @@
 // Helpers that cap how much tool output is handed to the model.
 
-import { TRUNCATION_NOTICE } from '../firecrawl.constants.js'
+import { TRUNCATION_NOTICE } from '../constants/text.js'
 
 /**
  * Cuts text to a maximum length, marking the cut.

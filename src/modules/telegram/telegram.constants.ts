@@ -1,5 +1,6 @@
 // Constants for the telegram module.
 
+import { SANDBOX_INSTRUCTIONS } from '../daytona/index.js'
 import { LIVE_DATA_INSTRUCTIONS } from '../firecrawl/index.js'
 
 /** Base URL of the Telegram Bot API. */
@@ -11,13 +12,52 @@ export const TELEGRAM_SECRET_HEADER = 'X-Telegram-Bot-Api-Secret-Token'
 /** Bot API method that sends a text message to a chat. */
 export const SEND_MESSAGE_METHOD = 'sendMessage'
 
+/** Bot API method that sends a file to a chat. */
+export const SEND_DOCUMENT_METHOD = 'sendDocument'
+
+/** Bot API method that resolves a file id to a download path. */
+export const GET_FILE_METHOD = 'getFile'
+
+/** Largest file a bot can download through getFile (Bot API limit), in bytes. */
+export const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
+
+/** Largest file a bot can upload through sendDocument (Bot API limit), in bytes. */
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
+/** Largest image sent straight to the model (Anthropic's per-image limit), in bytes. */
+export const MAX_MODEL_IMAGE_BYTES = 5 * 1024 * 1024
+
+/** Media types the model can read directly when attached to a message. */
+export const MODEL_READABLE_MEDIA_TYPES: readonly string[] = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf'
+]
+
+/**
+ * Placeholder host for attachment URLs kept in the transcript. The real Telegram file URL contains
+ * the bot token, so the transcript stores `https://<host>/<file_id>` and the connector's download
+ * hook swaps it for the real bytes. ".invalid" can never resolve, so nothing else can fetch it.
+ */
+export const TELEGRAM_FILE_HOST = 'telegram-file.invalid'
+
+/** Media type used when Telegram does not report one. */
+export const DEFAULT_MEDIA_TYPE = 'application/octet-stream'
+
 /** Anthropic model used to generate replies. */
 export const AI_MODEL_ID = 'claude-sonnet-5-5'
 
-/** System prompt for the bot: base persona plus when to use the live-web tools. */
+/** System prompt for the bot: base persona, the computer tools and the live-web tools. */
 export const AI_SYSTEM_PROMPT = `You are a helpful assistant in a Telegram chat. Keep replies short and plain text (no markdown tables or headings).
 
+${SANDBOX_INSTRUCTIONS}
+
 ${LIVE_DATA_INSTRUCTIONS}`
+
+/** Maximum model steps (tool calls + final answer) per user message; file and desktop work needs more than web lookups. */
+export const TELEGRAM_MAX_AGENT_STEPS = 30
 
 /** Id of the Trigger.dev inbound webhook endpoint Telegram posts to. */
 export const TELEGRAM_ENDPOINT_ID = 'telegram'

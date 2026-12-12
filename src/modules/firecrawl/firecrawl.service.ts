@@ -10,7 +10,7 @@ import {
   MAX_RESULT_CHARS
 } from './firecrawl.constants.js'
 import type { DataToolCall, DataToolRun, DataToolSummary, WebSearchHit } from './firecrawl.types.js'
-import { limitJson, truncateText } from './utils/truncate.js'
+import { limitJson, truncateText } from '../../shared/utils/truncate.js'
 
 /** Lazily created client, so importing this file never requires the key. */
 let client: Firecrawl | undefined

@@ -2,7 +2,7 @@
 import Firecrawl from 'firecrawl';
 import { requireEnv } from '../../shared/config/env.js';
 import { DEFAULT_WEB_RESULT_LIMIT, DISCOVERED_TOOL_LIMIT, ENV_FIRECRAWL_API_KEY, MAX_PAGE_CHARS, MAX_RESULT_CHARS } from './firecrawl.constants.js';
-import { limitJson, truncateText } from './utils/truncate.js';
+import { limitJson, truncateText } from '../../shared/utils/truncate.js';
 /** Lazily created client, so importing this file never requires the key. */
 let client;
 /**
