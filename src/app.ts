@@ -1,6 +1,7 @@
 // Creates the Hono app and mounts each module's router.
 
 import { Hono } from 'hono'
+import { telegramRouter } from './modules/telegram/index.js'
 
 const app = new Hono()
 
@@ -8,6 +9,7 @@ app.get('/', (c) => {
   return c.text('Hello Hono + Railway!')
 })
 
-// Telegram is handled by the Trigger.dev webhook in src/trigger/telegram-chat.ts, not a Hono route
+// Telegram posts here first; linked users are forwarded to the Trigger.dev webhook (src/trigger/telegram-chat.ts)
+app.route('/telegram', telegramRouter)
 
 export default app

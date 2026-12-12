@@ -1,18 +1,19 @@
 // Trigger.dev inbound webhook + chat agent that answers Telegram messages.
-// Conversation memory is the agent's transcript, kept by Trigger.dev (no database).
+// Updates arrive from the Hono route (never straight from Telegram) already tagged with the sender's
+// Clerk user id. Conversation memory is the agent's transcript, kept by Trigger.dev, one per Clerk user.
 import { anthropic } from '@ai-sdk/anthropic';
 import { webhooks } from '@trigger.dev/sdk';
 import { chat, defaultStorage } from '@trigger.dev/sdk/ai';
 import { pruneMessages, stepCountIs } from 'ai';
 import { liveDataTools } from '../modules/firecrawl/index.js';
-import { AI_MODEL_ID, AI_SYSTEM_PROMPT, SEND_MESSAGE_METHOD, TELEGRAM_AGENT_ID, TELEGRAM_CHANNEL_ID, TELEGRAM_ENDPOINT_ID, TELEGRAM_MAX_AGENT_STEPS, TELEGRAM_SECRET_HEADER } from '../modules/telegram/telegram.constants.js';
+import { AI_MODEL_ID, AI_SYSTEM_PROMPT, SEND_MESSAGE_METHOD, TELEGRAM_AGENT_ID, TELEGRAM_CHANNEL_ID, TELEGRAM_ENDPOINT_ID, TELEGRAM_MAX_AGENT_STEPS, PRIVATE_CHAT_TYPE, TELEGRAM_SECRET_HEADER } from '../modules/telegram/telegram.constants.js';
 import { telegramTools } from '../modules/telegram/telegram.tools.js';
 import { buildInbound, fromTranscriptUrl } from '../modules/telegram/utils/build-inbound.js';
 import { callTelegram, downloadTelegramFile } from '../modules/telegram/utils/telegram-api.js';
 /**
- * Hosted webhook endpoint Telegram posts updates to. Trigger.dev verifies the
- * secret_token header (set via setWebhook), dedupes retries on update_id, and
- * stores each delivery before answering Telegram with a 200.
+ * Hosted webhook endpoint the Hono route forwards linked users' updates to (Telegram no longer
+ * posts here). Trigger.dev verifies the shared-secret header, dedupes retries on update_id, and
+ * stores each delivery before answering with a 200.
  */
 export const telegramEndpoint = webhooks.endpoint.define({
     id: TELEGRAM_ENDPOINT_ID,
@@ -25,18 +26,19 @@ export const telegramEndpoint = webhooks.endpoint.define({
 });
 /**
  * Channel connector: turns a Telegram message into a chat turn and posts the reply back.
- * The session key is the Telegram chat id, so every message in a chat reaches the
- * same durable session and therefore the same conversation transcript.
+ * The session key is the Clerk user id, so every message from a person reaches the same
+ * durable session (and transcript) and nobody else's.
  */
 export const telegramChannel = chat.channels.custom({
     id: TELEGRAM_CHANNEL_ID,
     endpoint: telegramEndpoint,
-    key: '{event.message.chat.id}',
+    key: '{event.clerkUserId}',
     // Text, captions and attached files become one user message. An empty string means "no turn":
-    // updates with neither (stickers, edits, reactions) are ignored
-    inbound: (event) => buildInbound(event),
-    // Tools reach the chat id through chat.surface() to name the chat's computer and send files back
-    surface: (ctx) => ({ chatId: ctx.event?.message?.chat.id }),
+    // updates with neither (stickers, edits, reactions) are ignored. Anything without a Clerk user or
+    // from a non-private chat is dropped too: the route filters these, this is the second lock
+    inbound: (event) => event.clerkUserId && event.message?.chat.type === PRIVATE_CHAT_TYPE ? buildInbound(event) : '',
+    // Tools read the Clerk user (owner of the computer) and the chat id (where files go) from chat.surface()
+    surface: (ctx) => ({ chatId: ctx.event?.message?.chat.id, clerkUserId: ctx.event?.clerkUserId }),
     // Resolves the placeholder file URLs kept in the transcript into the real bytes, so the model
     // can read images and PDFs without the bot token ever entering the transcript
     download: async (url) => {

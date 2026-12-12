@@ -1,6 +1,6 @@
 // Drizzle table linking a messaging-platform identity (e.g. Telegram user) to a Clerk user.
 import { sql } from 'drizzle-orm'
-import { check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { check, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { PLATFORMS, type Platform } from '../../constants/platforms.js'
 
 /**
@@ -20,8 +20,9 @@ export const channelIdentifiers = pgTable(
     linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    // Fast lookup of the linked user for an incoming platform message
-    index('channel_identifiers_platform_external_id_idx').on(table.platform, table.externalId),
+    // One Clerk user per platform identity: fast lookup for an incoming message, and the
+    // conflict target that lets re-linking update the row instead of creating a duplicate
+    uniqueIndex('channel_identifiers_platform_external_id_idx').on(table.platform, table.externalId),
     // Keep the text column limited to supported platforms
     check(
       'channel_identifiers_platform_check',

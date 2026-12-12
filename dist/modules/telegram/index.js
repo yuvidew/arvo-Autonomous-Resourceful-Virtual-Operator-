@@ -1,2 +1,2 @@
-// Public entry point of the telegram module: exports its router.
-export { telegramRoutes as telegramRouter } from './telegram.routes.js';
+// Public entry point of the telegram module: the webhook router.
+export { telegramRouter } from './telegram.routes.js';

@@ -70,3 +70,24 @@ export const TELEGRAM_AGENT_ID = 'telegram-agent'
 
 /** Env var names. */
 export const ENV_BOT_TOKEN = 'TELEGRAM_BOT_TOKEN'
+
+/** Secret Telegram sends to the Hono route (the secret_token given to setWebhook). */
+export const ENV_TELEGRAM_WEBHOOK_SECRET = 'TELEGRAM_WEBHOOK_SECRET'
+
+/** Secret the Trigger.dev endpoint verifies; the Hono route sends it when forwarding an update. */
+export const ENV_TRIGGER_WEBHOOK_SECRET = 'TRIGGER_TELEGRAM_WEBHOOK_SECRET'
+
+/** Full URL of the Trigger.dev webhook endpoint the route forwards linked users' updates to. */
+export const ENV_TRIGGER_WEBHOOK_URL = 'TRIGGER_TELEGRAM_WEBHOOK_URL'
+
+/** Id of the Trigger.dev task that links a Telegram user to a Clerk user. */
+export const LINK_ACCOUNT_TASK_ID = 'link-telegram-account'
+
+/** Only chats of this type are served; groups would share one chat between many people. */
+export const PRIVATE_CHAT_TYPE = 'private'
+
+/** Minutes a pending link request is reused, so repeat messages do not start extra approvals (matches Clerk's 10 minute code life). */
+export const LINK_REQUEST_TTL = '10m'
+
+/** Seconds the link task may run: a little longer than Clerk's 10 minute code life. */
+export const LINK_TASK_MAX_DURATION_SECONDS = 15 * 60

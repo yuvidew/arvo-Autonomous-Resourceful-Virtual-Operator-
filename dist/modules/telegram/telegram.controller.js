@@ -1,22 +1,30 @@
-// Request/response handling for the telegram module.
-import { isTelegramUpdate } from './telegram.schema.js';
-import { handleUpdate } from './telegram.service.js';
+// Handles the HTTP side of the Telegram webhook: checks the secret, reads the update, calls the service.
+import { requireEnv } from '../../shared/config/env.js';
+import { safeEqual } from '../../shared/utils/safe-equal.js';
+import { ENV_TELEGRAM_WEBHOOK_SECRET, TELEGRAM_SECRET_HEADER } from './telegram.constants.js';
+import { routeTelegramUpdate } from './telegram.service.js';
 /**
- * Handles POST /telegram/webhook.
- * @param c - The Hono request context.
- * @returns 200 once processed; 400 for a malformed body.
+ * Receives a Telegram update.
+ * Answers 200 once handled (Telegram retries anything else), 401 for a wrong secret and
+ * 500 when a dependency failed so Telegram redelivers the update.
+ * @param c - The Hono context.
+ * @returns The JSON response.
  */
-export const webhookController = async (c) => {
-    const body = await c.req.json().catch(() => null);
-    if (!isTelegramUpdate(body)) {
-        return c.text('Bad Request', 400);
+export const handleTelegramWebhook = async (c) => {
+    // Only Telegram knows the secret_token it was given in setWebhook
+    const provided = c.req.header(TELEGRAM_SECRET_HEADER) ?? '';
+    if (!safeEqual(provided, requireEnv(ENV_TELEGRAM_WEBHOOK_SECRET))) {
+        return c.json({ error: 'unauthorized' }, 401);
     }
+    const update = await c.req.json().catch(() => null);
+    if (!update || typeof update.update_id !== 'number')
+        return c.json({ error: 'invalid update' }, 400);
     try {
-        await handleUpdate(body);
+        return c.json({ ok: true, outcome: await routeTelegramUpdate(update) });
     }
-    catch (error) {
-        // Still return 200: a non-2xx makes Telegram retry the same update repeatedly
-        console.error('Failed to handle Telegram update:', error);
+    catch (err) {
+        // Log the reason only: never the update itself, which holds the user's message
+        console.error('telegram webhook failed:', err instanceof Error ? err.message : 'unknown error');
+        return c.json({ error: 'temporary failure' }, 500);
     }
-    return c.text('ok');
 };
