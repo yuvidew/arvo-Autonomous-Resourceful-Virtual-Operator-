@@ -3,6 +3,7 @@
 export const ENV_CLERK_PUBLISHABLE_KEY = 'CLERK_PUBLISHABLE_KEY';
 /** Env var holding the client id of the Clerk OAuth app (a public client, so there is no secret). */
 export const ENV_CLERK_OAUTH_CLIENT_ID = 'CLERK_OAUTH_CLIENT_ID';
+export const ENV_CLERK_OAUTH_CLIENT_SECRET = 'CLERK_OAUTH_CLIENT_SECRET';
 /** Scopes requested: only enough to learn who the user is. No refresh token is requested or kept. */
 export const DEVICE_SCOPES = 'openid profile email';
 /** Grant type sent when polling the token endpoint for a device code. */

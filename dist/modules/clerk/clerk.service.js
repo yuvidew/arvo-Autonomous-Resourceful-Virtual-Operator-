@@ -1,6 +1,6 @@
 // Talks to Clerk's Frontend API to run the OAuth device authorization flow and identify the approving user.
 import { requireEnv } from '../../shared/config/env.js';
-import { DEVICE_AUTHORIZATION_PATH, DEVICE_GRANT_TYPE, DEVICE_SCOPES, ENV_CLERK_OAUTH_CLIENT_ID, ENV_CLERK_PUBLISHABLE_KEY, TOKEN_PATH, USERINFO_PATH } from './clerk.constants.js';
+import { DEVICE_AUTHORIZATION_PATH, DEVICE_GRANT_TYPE, DEVICE_SCOPES, ENV_CLERK_OAUTH_CLIENT_ID, ENV_CLERK_OAUTH_CLIENT_SECRET, ENV_CLERK_PUBLISHABLE_KEY, TOKEN_PATH, USERINFO_PATH } from './clerk.constants.js';
 /**
  * Works out the Frontend API base URL from the publishable key.
  * The key is "pk_<env>_<base64(host$)>", so decoding it gives the instance's own domain.
@@ -24,7 +24,8 @@ const postForm = async (path, form) => {
     const response = await fetch(`${getFrontendApiUrl()}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams(form)
+        // The Clerk OAuth app is confidential, so every call must authenticate with the client secret
+        body: new URLSearchParams({ ...form, client_secret: requireEnv(ENV_CLERK_OAUTH_CLIENT_SECRET) })
     });
     const body = (await response.json().catch(() => ({})));
     return { ok: response.ok, body };
