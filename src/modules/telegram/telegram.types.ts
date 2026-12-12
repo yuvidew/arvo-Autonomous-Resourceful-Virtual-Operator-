@@ -1,6 +1,6 @@
 // Types for the telegram module (subset of the Telegram Bot API Update object).
 
-import type { ChannelRunSurface } from '@trigger.dev/sdk/ai'
+import type { ChannelSurface } from '../channels/index.js'
 
 /** A Telegram chat; the id is needed to reply and the type tells private chats from groups. */
 export interface TelegramChat {
@@ -63,24 +63,10 @@ export interface AuthenticatedTelegramUpdate extends TelegramUpdate {
   clerkUserId: string
 }
 
-/** What the route did with an update; used for logging and tests. */
-export type TelegramRouteOutcome = 'ignored' | 'forwarded' | 'linking-started'
-
-/** A file the user attached, normalised from whichever message field carried it. */
-export interface TelegramAttachment {
-  fileId: string
-  fileName: string
-  mimeType: string
-  /** Size in bytes when Telegram reports it. */
-  size?: number
-}
-
 /** What the connector exposes to tools through `chat.surface()`: who is talking and where to reply, plus Trigger's react/unreact. */
-export type TelegramSurface = ChannelRunSurface<{
+export type TelegramSurface = ChannelSurface<{
   /** Telegram chat id to send files and replies to. */
   chatId: number
-  /** Clerk user the sender is linked to; owns the conversation and the computer. */
-  clerkUserId: string
 }>
 
 /** Result of a Telegram `getFile` call. */

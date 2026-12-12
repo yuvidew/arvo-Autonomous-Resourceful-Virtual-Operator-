@@ -2,21 +2,17 @@
 // Updates arrive from the Hono route (never straight from Telegram) already tagged with the sender's
 // Clerk user id. Conversation memory is the agent's transcript, kept by Trigger.dev, one per Clerk user.
 
-import { anthropic } from '@ai-sdk/anthropic'
 import { webhooks } from '@trigger.dev/sdk'
-import { chat, defaultStorage } from '@trigger.dev/sdk/ai'
-import { pruneMessages, stepCountIs } from 'ai'
-import { liveDataTools } from '../modules/firecrawl/index.js'
+import { chat } from '@trigger.dev/sdk/ai'
+import { createChannelAgent } from '../modules/channels/index.js'
 import {
-  AI_MODEL_ID,
-  AI_SYSTEM_PROMPT,
+  PRIVATE_CHAT_TYPE,
   SEND_MESSAGE_METHOD,
   TELEGRAM_AGENT_ID,
   TELEGRAM_CHANNEL_ID,
   TELEGRAM_ENDPOINT_ID,
-  TELEGRAM_MAX_AGENT_STEPS,
-  PRIVATE_CHAT_TYPE,
-  TELEGRAM_SECRET_HEADER
+  TELEGRAM_SECRET_HEADER,
+  TELEGRAM_SURFACE_NAME
 } from '../modules/telegram/telegram.constants.js'
 import { telegramTools } from '../modules/telegram/telegram.tools.js'
 import type { AuthenticatedTelegramUpdate } from '../modules/telegram/telegram.types.js'
@@ -24,9 +20,8 @@ import { buildInbound, fromTranscriptUrl } from '../modules/telegram/utils/build
 import { callTelegram, downloadTelegramFile } from '../modules/telegram/utils/telegram-api.js'
 
 /**
- * Hosted webhook endpoint the Hono route forwards linked users' updates to (Telegram no longer
- * posts here). Trigger.dev verifies the shared-secret header, dedupes retries on update_id, and
- * stores each delivery before answering with a 200.
+ * Hosted webhook endpoint the Hono route forwards linked users' updates to. Trigger.dev verifies
+ * the shared-secret header, dedupes retries on update_id, and stores each delivery before answering 200.
  */
 export const telegramEndpoint = webhooks.endpoint.define({
   id: TELEGRAM_ENDPOINT_ID,
@@ -47,9 +42,8 @@ export const telegramChannel = chat.channels.custom({
   id: TELEGRAM_CHANNEL_ID,
   endpoint: telegramEndpoint,
   key: '{event.clerkUserId}',
-  // Text, captions and attached files become one user message. An empty string means "no turn":
-  // updates with neither (stickers, edits, reactions) are ignored. Anything without a Clerk user or
-  // from a non-private chat is dropped too: the route filters these, this is the second lock
+  // An empty string means "no turn": updates without text/files, without a Clerk user or from a
+  // non-private chat are dropped (the route filters these too; this is the second lock)
   inbound: (event) =>
     event.clerkUserId && event.message?.chat.type === PRIVATE_CHAT_TYPE ? buildInbound(event) : '',
   // Tools read the Clerk user (owner of the computer) and the chat id (where files go) from chat.surface()
@@ -71,39 +65,10 @@ export const telegramChannel = chat.channels.custom({
   }
 })
 
-/** Everything the agent can do: look things up on the web, use its computer, and move files in and out of the chat. */
-const allTools = { ...liveDataTools, ...telegramTools }
-
-/**
- * Chat agent that replies to Telegram messages.
- * `defaultStorage` saves the UIMessage transcript to Trigger.dev's object storage after
- * each turn and reloads it when a new run boots, so memory survives restarts and deploys.
- */
-export const telegramAgent = chat.agent({
+/** Chat agent that replies to Telegram messages (shared model, tools and memory setup). */
+export const telegramAgent = createChannelAgent({
   id: TELEGRAM_AGENT_ID,
-  channels: [telegramChannel],
-  storage: defaultStorage,
-  // Declared here too so each tool's schema survives history re-conversion on later turns
-  tools: allTools,
-  // Anthropic binds each stored thinking block to the system prompt + tools it was made with.
-  // Old transcripts survive deploys, so any prompt/tool edit would make them fail with
-  // "Invalid signature in thinking block". Drop past reasoning from history before each call.
-  // Old desktop screenshots are large images the model no longer needs once it has acted on them.
-  prepareMessages: ({ messages }) =>
-    pruneMessages({
-      messages,
-      reasoning: 'all',
-      toolCalls: [{ type: 'before-last-6-messages', tools: ['computerUse'] }]
-    }),
-  run: async ({ messages, tools, signal, streamText }) =>
-    // streamText comes from the run argument so transcript/system-prompt options are applied
-    streamText({
-      model: anthropic(AI_MODEL_ID),
-      system: AI_SYSTEM_PROMPT,
-      messages,
-      tools,
-      // Cap tool loops so one question cannot burn unbounded credits
-      stopWhen: stepCountIs(TELEGRAM_MAX_AGENT_STEPS),
-      abortSignal: signal
-    })
+  channel: telegramChannel,
+  channelTools: telegramTools,
+  surfaceName: TELEGRAM_SURFACE_NAME
 })

@@ -1,11 +1,11 @@
-// Texts the bot sends while a user connects their Telegram account to Clerk.
+// Texts a channel sends while a user connects their messaging account to Clerk (same on every channel).
 
 import type { DeviceAuthorization } from '../../clerk/index.js'
 
 /**
  * The "Connect your account" message with the approval link and short code.
  * @param auth - The device authorization started for this user.
- * @returns Plain text (Telegram turns the link into a tappable one).
+ * @returns Plain text (messaging apps turn the link into a tappable one).
  */
 export const connectMessage = (auth: DeviceAuthorization): string =>
   [

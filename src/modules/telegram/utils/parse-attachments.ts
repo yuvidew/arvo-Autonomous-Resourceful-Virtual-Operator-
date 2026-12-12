@@ -1,8 +1,8 @@
 // Pulls the user's attached files out of a Telegram message, whichever field carried them.
 
 import { toSafeFileName } from '../../../shared/utils/file-names.js'
-import { DEFAULT_MEDIA_TYPE } from '../telegram.constants.js'
-import type { TelegramAttachment, TelegramFileInfo, TelegramMessage } from '../telegram.types.js'
+import { DEFAULT_MEDIA_TYPE, type ChannelAttachment } from '../../channels/index.js'
+import type { TelegramFileInfo, TelegramMessage } from '../telegram.types.js'
 
 /** Message fields that hold a single file, with the media type and extension Telegram implies. */
 const SINGLE_FILE_FIELDS = [
@@ -21,7 +21,7 @@ const SINGLE_FILE_FIELDS = [
  * @param fallbackType - Media type to use when Telegram sends none.
  * @returns The attachment.
  */
-const toAttachment = (file: TelegramFileInfo, fallbackName: string, fallbackType: string): TelegramAttachment => ({
+const toAttachment = (file: TelegramFileInfo, fallbackName: string, fallbackType: string): ChannelAttachment => ({
   fileId: file.file_id,
   fileName: toSafeFileName(file.file_name, fallbackName),
   mimeType: file.mime_type ?? fallbackType,
@@ -33,8 +33,8 @@ const toAttachment = (file: TelegramFileInfo, fallbackName: string, fallbackType
  * @param message - The Telegram message.
  * @returns Attachments (empty for a plain text message). A photo yields only its largest size.
  */
-export const extractAttachments = (message: TelegramMessage): TelegramAttachment[] => {
-  const attachments: TelegramAttachment[] = []
+export const extractAttachments = (message: TelegramMessage): ChannelAttachment[] => {
+  const attachments: ChannelAttachment[] = []
 
   for (const { field, mediaType, extension } of SINGLE_FILE_FIELDS) {
     const file = message[field]

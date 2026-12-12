@@ -1,6 +1,6 @@
 // Pulls the user's attached files out of a Telegram message, whichever field carried them.
 import { toSafeFileName } from '../../../shared/utils/file-names.js';
-import { DEFAULT_MEDIA_TYPE } from '../telegram.constants.js';
+import { DEFAULT_MEDIA_TYPE } from '../../channels/index.js';
 /** Message fields that hold a single file, with the media type and extension Telegram implies. */
 const SINGLE_FILE_FIELDS = [
     { field: 'document', mediaType: DEFAULT_MEDIA_TYPE, extension: '' },
