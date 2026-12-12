@@ -6,6 +6,7 @@ import {
   DEVICE_GRANT_TYPE,
   DEVICE_SCOPES,
   ENV_CLERK_OAUTH_CLIENT_ID,
+  ENV_CLERK_OAUTH_CLIENT_SECRET,
   ENV_CLERK_PUBLISHABLE_KEY,
   TOKEN_PATH,
   USERINFO_PATH
@@ -38,7 +39,8 @@ const postForm = async (
   const response = await fetch(`${getFrontendApiUrl()}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form)
+    // The Clerk OAuth app is confidential, so every call must authenticate with the client secret
+    body: new URLSearchParams({ ...form, client_secret: requireEnv(ENV_CLERK_OAUTH_CLIENT_SECRET) })
   })
   const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
   return { ok: response.ok, body }
